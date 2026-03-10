@@ -3,20 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Buemfood Order</title>
+    <title>Buemfood Stock System</title>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <style>
         body { font-family: sans-serif; text-align: center; padding: 20px; }
-        .btn { background: #28a745; color: white; padding: 15px 30px; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; }
+        .btn { background: #28a745; color: white; padding: 15px 30px; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; margin-top: 10px; width: 100%; box-sizing: border-box;}
+        .btn-admin { background: #007bff; }
+        /* กล่อง Admin เปิดโชว์ตลอดเวลา */
+        #adminSection { background: #e9ecef; padding: 15px; margin-top: 30px; border-radius: 8px; border: 2px dashed #6c757d; }
+        input { padding: 10px; width: 80%; font-size: 16px; margin-bottom: 10px; text-align: center; }
     </style>
 </head>
 <body>
     <h2>ยินดีต้อนรับคุณ <span id="userName">...</span></h2>
-    <p>รายการ: อกไก่พี่เบิ้ม (100 กรัม)</p>
-    <button class="btn" onclick="sendOrder()">🛒 กดสั่งซื้อ 1 แพ็ค</button>
+    
+    <div style="background: #d4edda; padding: 15px; border-radius: 8px;">
+        <h3>🛒 สั่งซื้อสินค้า (ตัดสต็อก)</h3>
+        <p>รายการ: อกไก่พี่เบิ้ม (100 กรัม)</p>
+        <button class="btn" onclick="sendOrder()">กดสั่งซื้อ 1 แพ็ค</button>
+    </div>
+
+    <div id="adminSection">
+        <h3>🛠️ เพิ่มสต็อกสินค้า (รับเข้า)</h3>
+        <p>รหัสสินค้า: A001</p>
+        <input type="number" id="addQty" placeholder="ระบุจำนวนที่ต้องการเพิ่ม">
+        <br>
+        <button class="btn btn-admin" onclick="addStock()">➕ กดเพื่อเพิ่มสต็อก</button>
+    </div>
 
     <script>
-        // 1. เริ่มต้นระบบ LIFF
         async function main() {
             await liff.init({ liffId: "2009406264-ntXkKnyA" });
             if (!liff.isLoggedIn()) {
@@ -28,35 +43,56 @@
         }
         main();
 
-        // 2. ฟังก์ชันส่งข้อมูลไป n8n (มีหน้าต่าง Confirm)
+        // ฟังก์ชันสั่งซื้อ (หน้าบ้าน)
         async function sendOrder() {
-            // --- คำสั่งเด้งหน้าต่างถามยืนยัน ---
             const isConfirm = confirm("ยืนยันการสั่งซื้อ 'อกไก่พี่เบิ้ม' จำนวน 1 แพ็ค ใช่หรือไม่?");
-            
-            // ถ้าลูกค้ากดยกเลิก (Cancel) ระบบจะหยุด ไม่ส่งข้อมูล
-            if (!isConfirm) {
-                return; 
-            }
+            if (!isConfirm) return; 
 
             const profile = await liff.getProfile();
             const webhookUrl = "https://rachn007.app.n8n.cloud/webhook/order-receive"; 
 
             const orderData = {
                 product_id: "A001",
-                qty: 1,
+                qty: 1, 
                 customer: profile.displayName
             };
 
             fetch(webhookUrl, {
-                method: "POST",
-                body: JSON.stringify(orderData),
-                headers: { "Content-Type": "application/json" }
-            })
-            .then(res => {
-                alert("ตัดสต็อกเรียบร้อยแล้วครับ!");
+                method: "POST", body: JSON.stringify(orderData), headers: { "Content-Type": "application/json" }
+            }).then(res => { 
+                alert("สั่งซื้อและตัดสต็อกเรียบร้อย!"); 
                 liff.closeWindow(); 
-            })
-            .catch(err => alert("เกิดข้อผิดพลาด: " + err));
+            }).catch(err => alert("Error: " + err));
+        }
+
+        // ฟังก์ชันเพิ่มสต็อก (หลังบ้าน)
+        async function addStock() {
+            const qtyInput = document.getElementById("addQty").value;
+            if (qtyInput === "" || qtyInput <= 0) {
+                alert("กรุณาใส่จำนวนสต็อกที่ถูกต้องครับ");
+                return;
+            }
+
+            const isConfirm = confirm(`ยืนยันการ "เพิ่มสต็อก" จำนวน ${qtyInput} แพ็ค ใช่หรือไม่?`);
+            if (!isConfirm) return;
+
+            const profile = await liff.getProfile();
+            
+            // ลิงก์ Webhook สำหรับรับยอดเข้า (ประตูที่ 2 ใน n8n)
+            const webhookUrlAdmin = "https://rachn007.app.n8n.cloud/webhook/add-stock"; 
+
+            const addData = {
+                product_id: "A001",
+                qty: qtyInput, 
+                customer: profile.displayName
+            };
+
+            fetch(webhookUrlAdmin, {
+                method: "POST", body: JSON.stringify(addData), headers: { "Content-Type": "application/json" }
+            }).then(res => { 
+                alert("เพิ่มสต็อกเรียบร้อยแล้วครับ!"); 
+                liff.closeWindow(); 
+            }).catch(err => alert("Error: " + err));
         }
     </script>
 </body>
