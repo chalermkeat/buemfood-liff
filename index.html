@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buemfood Order</title>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; }
+        .btn { background: #28a745; color: white; padding: 15px 30px; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>ยินดีต้อนรับคุณ <span id="userName">...</span></h2>
+    <p>รายการ: อกไก่หมัก รสงา (100 กรัม)</p>
+    <button class="btn" onclick="sendOrder()">🛒 กดสั่งซื้อ 1 แพ็ค</button>
+
+    <script>
+        // 1. เริ่มต้นระบบ LIFF
+        async function main() {
+            await liff.init({ liffId: "2009406264-ntXkKnyA" });
+            if (!liff.isLoggedIn()) {
+                liff.login();
+            } else {
+                const profile = await liff.getProfile();
+                document.getElementById("userName").innerText = profile.displayName;
+            }
+        }
+        main();
+
+        // 2. ฟังก์ชันส่งข้อมูลไป n8n
+        async function sendOrder() {
+            const profile = await liff.getProfile();
+            const webhookUrl = "https://rachn007.app.n8n.cloud/webhook/order-receive"; // ใส่ URL ของพี่ตรงนี้
+
+            const orderData = {
+                product_id: "A001",
+                qty: 1,
+                customer: profile.displayName
+            };
+
+            // ยิงข้อมูลเข้า n8n แบบ POST
+            fetch(webhookUrl, {
+                method: "POST",
+                body: JSON.stringify(orderData),
+                headers: { "Content-Type": "application/json" }
+            })
+            .then(res => {
+                alert("สั่งซื้อสำเร็จ! สต็อกอัปเดตแล้วครับพี่เบิ้ม");
+                liff.closeWindow(); // สั่งเสร็จให้ปิดหน้าจอ LINE
+            })
+            .catch(err => alert("เกิดข้อผิดพลาด: " + err));
+        }
+    </script>
+</body>
+</html>
