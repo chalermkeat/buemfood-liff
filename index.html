@@ -12,7 +12,7 @@
 </head>
 <body>
     <h2>ยินดีต้อนรับคุณ <span id="userName">...</span></h2>
-    <p>รายการ: อกไก่หมัก รสงา (100 กรัม)</p>
+    <p>รายการ: อกไก่พี่เบิ้ม (100 กรัม)</p>
     <button class="btn" onclick="sendOrder()">🛒 กดสั่งซื้อ 1 แพ็ค</button>
 
     <script>
@@ -28,10 +28,18 @@
         }
         main();
 
-        // 2. ฟังก์ชันส่งข้อมูลไป n8n
+        // 2. ฟังก์ชันส่งข้อมูลไป n8n (มีหน้าต่าง Confirm)
         async function sendOrder() {
+            // --- คำสั่งเด้งหน้าต่างถามยืนยัน ---
+            const isConfirm = confirm("ยืนยันการสั่งซื้อ 'อกไก่พี่เบิ้ม' จำนวน 1 แพ็ค ใช่หรือไม่?");
+            
+            // ถ้าลูกค้ากดยกเลิก (Cancel) ระบบจะหยุด ไม่ส่งข้อมูล
+            if (!isConfirm) {
+                return; 
+            }
+
             const profile = await liff.getProfile();
-            const webhookUrl = "https://rachn007.app.n8n.cloud/webhook/order-receive"; // ใส่ URL ของพี่ตรงนี้
+            const webhookUrl = "https://rachn007.app.n8n.cloud/webhook/order-receive"; 
 
             const orderData = {
                 product_id: "A001",
@@ -39,15 +47,14 @@
                 customer: profile.displayName
             };
 
-            // ยิงข้อมูลเข้า n8n แบบ POST
             fetch(webhookUrl, {
                 method: "POST",
                 body: JSON.stringify(orderData),
                 headers: { "Content-Type": "application/json" }
             })
             .then(res => {
-                alert("สั่งซื้อสำเร็จ! สต็อกอัปเดตแล้วครับพี่เบิ้ม");
-                liff.closeWindow(); // สั่งเสร็จให้ปิดหน้าจอ LINE
+                alert("ตัดสต็อกเรียบร้อยแล้วครับ!");
+                liff.closeWindow(); 
             })
             .catch(err => alert("เกิดข้อผิดพลาด: " + err));
         }
